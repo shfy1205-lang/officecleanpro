@@ -34,7 +34,7 @@ const NAV_GROUPS = {
 };
 
 const TAB_LABELS = {
-  dashboard: '대시보드', allClients: '업체관리', siteMap: '거래처 지도', requests: '요청관리',
+  dashboard: '대시보드', allClients: '업체관리', siteMap: '배차·지도', requests: '요청관리',
   notices: '공지관리', leads: '견적관리', billing: '정산관리', finance: '재무',
   staffPay: '담당자급여', workers: '직원관리', areaSummary: '구역별',
   revenue: '수익관리', analysis: 'AI분석', calendar: '캘린더',
