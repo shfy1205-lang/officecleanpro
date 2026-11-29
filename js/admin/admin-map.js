@@ -73,8 +73,42 @@ function _dpBuild() {
       return ta < tb ? -1 : ta > tb ? 1 : (a.c.name || '').localeCompare(b.c.name || '');
     });
   });
+  // 시작 시간이 없는 현장이 있으면 이동 거리가 가장 짧은 순서로 추천
+  var rec = {};
+  if (_dp.mode === 'day') Object.keys(groups).forEach(function(k) {
+    var g = groups[k];
+    if (g.length > 2 && g.some(function(j) { return !j.time; }) && g.every(function(j) { return j.c.lat != null; })) {
+      groups[k] = _dpShortestOrder(g); rec[k] = true;
+    }
+  });
   var order = Object.keys(groups).sort(function(a, b) { return groups[b].length - groups[a].length; });
-  return { groups: groups, order: order, total: jobs.length };
+  return { groups: groups, order: order, total: jobs.length, rec: rec };
+}
+
+// 가까운 곳부터 잇기(모든 출발점 시도) + 2-opt 개선
+function _dpShortestOrder(list) {
+  var n = list.length, d = [];
+  for (var i = 0; i < n; i++) { d[i] = []; for (var j = 0; j < n; j++) d[i][j] = _dpKm([list[i], list[j]]); }
+  var cost = function(r) { var t = 0; for (var i = 1; i < r.length; i++) t += d[r[i - 1]][r[i]]; return t; };
+  var best = null;
+  for (var s = 0; s < n; s++) {
+    var r = [s], used = {}; used[s] = 1;
+    while (r.length < n) {
+      var last = r[r.length - 1], nx = -1;
+      for (var j = 0; j < n; j++) if (!used[j] && (nx < 0 || d[last][j] < d[last][nx])) nx = j;
+      r.push(nx); used[nx] = 1;
+    }
+    var improved = true;
+    while (improved) {
+      improved = false;
+      for (var a = 0; a < n - 2; a++) for (var b = a + 2; b < n; b++) {
+        var r2 = r.slice(0, a + 1).concat(r.slice(a + 1, b + 1).reverse(), r.slice(b + 1));
+        if (cost(r2) + 1e-9 < cost(r)) { r = r2; improved = true; }
+      }
+    }
+    if (!best || cost(r) < cost(best)) best = r;
+  }
+  return best.map(function(i) { return list[i]; });
 }
 
 function _dpWorkerLabel(k) {
@@ -145,7 +179,7 @@ function _dpRenderPanel() {
       '<button class="dp-wh" onclick="dpPickWorker(\'' + k + '\')">' +
         '<span class="dp-dot" style="background:' + color + '"></span>' +
         '<span class="dp-wn">' + escapeHtml(_dpWorkerLabel(k)) + '</span>' +
-        '<span class="dp-wc">' + list.length + '곳' + (km > 0.3 ? ' · 직선 ' + km.toFixed(1) + 'km' : '') + '</span>' +
+        '<span class="dp-wc">' + list.length + '곳' + (km > 0.3 ? ' · 직선 ' + km.toFixed(1) + 'km' : '') + (D.rec && D.rec[k] ? ' · <b class="dp-rec">추천순서</b>' : '') + '</span>' +
         '<span class="dp-chev">' + (sel ? '▾' : '▸') + '</span>' +
       '</button>' +
       (sel || D.order.length === 1 ? '<ol class="dp-jobs">' + list.map(function(j, i) {
@@ -298,6 +332,7 @@ function _dpCss() {
   '.dp-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}' +
   '.dp-wn{font-weight:700;font-size:14px}' +
   '.dp-wc{margin-left:auto;font-size:12px;color:var(--text2,#667085);white-space:nowrap}' +
+  '.dp-rec{color:var(--green,#0f9860);font-weight:700}' +
   '.dp-chev{color:var(--text3,#98a1b3);font-size:11px;width:10px}' +
   '.dp-jobs{list-style:none;margin:0;padding:0 6px 8px 8px}' +
   '.dp-jobs li{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-radius:8px;cursor:pointer}' +
