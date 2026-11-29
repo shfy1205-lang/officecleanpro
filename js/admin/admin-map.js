@@ -98,6 +98,7 @@ function _dpKm(list) {
 // ─── 화면 ───
 function renderSiteMap() {
   if (!_dp.date) _dp.date = _dpYmd(new Date());
+  document.body.classList.add('dp-on');
   _dp.map = null; _dp.overlays = []; _dp.lines = [];
   var el = $('mainContent');
   el.innerHTML = '<style>' + _dpCss() + '</style>' +
@@ -147,7 +148,7 @@ function _dpRenderPanel() {
         '<span class="dp-wc">' + list.length + '곳' + (km > 0.3 ? ' · 직선 ' + km.toFixed(1) + 'km' : '') + '</span>' +
         '<span class="dp-chev">' + (sel ? '▾' : '▸') + '</span>' +
       '</button>' +
-      (sel ? '<ol class="dp-jobs">' + list.map(function(j, i) {
+      (sel || D.order.length === 1 ? '<ol class="dp-jobs">' + list.map(function(j, i) {
         return '<li onclick="dpFocusCompany(\'' + j.c.id + '\')">' +
           '<span class="dp-n" style="background:' + color + '">' + (_dp.mode === 'day' ? i + 1 : '•') + '</span>' +
           '<span class="dp-jt"><b>' + escapeHtml(j.c.name) + '</b>' +
@@ -162,7 +163,7 @@ function _dpInitMap() {
   var box = $('dpMap');
   if (!box) return;
   _dp.map = new kakao.maps.Map(box, { center: new kakao.maps.LatLng(37.535, 126.96), level: 8 });
-  _dp.map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+  if (window.innerWidth > 820) _dp.map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
   kakao.maps.event.addListener(_dp.map, 'click', function() { $('dpCard').classList.remove('show'); });
 }
 
@@ -171,7 +172,8 @@ function _dpDrawMap(fit) {
   _dp.overlays.forEach(function(o) { o.setMap(null); });
   _dp.lines.forEach(function(l) { l.setMap(null); });
   _dp.overlays = []; _dp.lines = [];
-  var D = _dp.data, bounds = new kakao.maps.LatLngBounds(), any = false;
+  var D = _dp.data, bounds = new kakao.maps.LatLngBounds(), any = 0;
+  var numbered = _dp.mode === 'day' && (_dp.worker || D.order.length === 1);
   var stack = {};
   // 선택 안 된 담당자를 먼저 그려서 선택된 핀이 위에 오게
   var keys = D.order.slice().sort(function(a, b) { return (a === _dp.worker) - (b === _dp.worker); });
@@ -185,25 +187,30 @@ function _dpDrawMap(fit) {
       var n = stack[key] = (stack[key] || 0) + 1;
       var pos = new kakao.maps.LatLng(j.c.lat, j.c.lng);
       path.push(pos);
-      if (!dim) { bounds.extend(pos); any = true; }
+      if (!dim) { bounds.extend(pos); any++; }
       var el = document.createElement('div');
-      el.className = 'dp-pin' + (dim ? ' dim' : '');
+      el.className = 'dp-pin' + (dim ? ' dim' : '') + (numbered ? '' : ' dot');
       el.style.background = color;
       el.style.marginLeft = ((n - 1) * 16) + 'px';
-      el.textContent = _dp.mode === 'day' ? String(i + 1) : '';
+      el.textContent = numbered ? String(i + 1) : '';
       el.title = j.c.name;
       el.onclick = function(ev) { ev.stopPropagation(); _dpShowCard(j, k, i); };
       var ov = new kakao.maps.CustomOverlay({ position: pos, content: el, yAnchor: 0.5, zIndex: dim ? 1 : 3 });
       ov.setMap(_dp.map);
       _dp.overlays.push(ov);
     });
-    if (_dp.mode === 'day' && path.length > 1 && !dim) {
+    if (numbered && path.length > 1 && !dim) {
       var line = new kakao.maps.Polyline({ path: path, strokeWeight: 4, strokeColor: color, strokeOpacity: 0.8, strokeStyle: 'shortdash' });
       line.setMap(_dp.map);
       _dp.lines.push(line);
     }
   });
-  if (fit && any) _dp.map.setBounds(bounds, 60, 40, 60, 40);
+  if (fit && any) {
+    var mobile = window.innerWidth <= 820, panel = $('dpPanel');
+    var padB = mobile && panel ? panel.offsetHeight + 24 : 50;
+    if (any === 1) { _dp.map.setLevel(5); _dp.map.setCenter(bounds.getCenter ? bounds.getCenter() : bounds.getSouthWest()); }
+    else _dp.map.setBounds(bounds, mobile ? 40 : 50, 40, padB, 40);
+  }
 }
 
 function _dpShowCard(j, k, i) {
@@ -304,7 +311,8 @@ function _dpCss() {
   '.dp-map{position:absolute;inset:0}' +
   '.dp-err{padding:24px;font-size:13px;color:var(--text2,#667085)}' +
   '.dp-pin{width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer;font-family:inherit}' +
-  '.dp-pin.dim{opacity:.3;box-shadow:none;width:18px;height:18px;font-size:0}' +
+  '.dp-pin.dot{width:16px;height:16px;font-size:0;border-width:2px}' +
+  '.dp-pin.dim{opacity:.3;box-shadow:none;width:14px;height:14px;font-size:0}' +
   '.dp-card{position:absolute;left:12px;top:12px;width:300px;max-width:calc(100% - 24px);background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(16,24,40,.18);padding:12px 14px;font-size:12.5px;display:none;z-index:5;color:var(--text,#171b26)}' +
   '.dp-card.show{display:block}' +
   '.dp-card .x{position:absolute;right:8px;top:4px;border:0;background:none;font-size:22px;color:var(--text3,#98a1b3);cursor:pointer}' +
@@ -322,5 +330,6 @@ function _dpCss() {
     '.dp-handle span{width:40px;height:5px;border-radius:3px;background:#d0d5dd}' +
     '.dp-head{padding:4px 14px 8px}' +
     '.dp-card{left:10px;right:10px;width:auto;top:10px}' +
+    'body.dp-on .topbar-filters{display:none!important}' +
   '}';
 }

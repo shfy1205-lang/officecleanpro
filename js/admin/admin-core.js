@@ -274,6 +274,7 @@ function switchTab(tabName, el) {
   closeSidebar();
 
   // 6. 렌더링
+  document.body.classList.toggle('dp-on', tabName === 'siteMap');
   var renderers = {
     dashboard:    renderDashboard,
     allClients:   renderAllClients,
