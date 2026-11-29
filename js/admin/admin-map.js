@@ -161,6 +161,7 @@ function renderSiteMap() {
 }
 
 function _dpRenderPanel() {
+  if (!$('dpDate')) return; // 다른 탭으로 이동한 뒤 호출된 경우
   _dp.data = _dpBuild();
   var d = _dpParse(_dp.date), D = _dp.data;
   $('dpDate').value = _dp.date;
@@ -202,7 +203,7 @@ function _dpInitMap() {
 }
 
 function _dpDrawMap(fit) {
-  if (!_dp.map) return;
+  if (!_dp.map || !$('dpMap')) return;
   _dp.overlays.forEach(function(o) { o.setMap(null); });
   _dp.lines.forEach(function(l) { l.setMap(null); });
   _dp.overlays = []; _dp.lines = [];
