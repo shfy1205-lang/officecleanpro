@@ -26,7 +26,7 @@ let currentGroup = 'home';
 
 const NAV_GROUPS = {
   home:    { label: '홈',   icon: '🏠', tabs: ['dashboard'] },
-  ops:     { label: '운영', icon: '📋', tabs: ['allClients', 'requests', 'notices', 'contacts', 'calendar', 'supplies'] },
+  ops:     { label: '운영', icon: '📋', tabs: ['allClients', 'siteMap', 'requests', 'notices', 'contacts', 'calendar', 'supplies'] },
   hr:      { label: '인사', icon: '👥', tabs: ['workers', 'chat'] },
   finance: { label: '재무', icon: '💰', tabs: ['finance'] },
   sales:   { label: '영업', icon: '📊', tabs: ['leads', 'quote', 'eco'] },
@@ -34,7 +34,7 @@ const NAV_GROUPS = {
 };
 
 const TAB_LABELS = {
-  dashboard: '대시보드', allClients: '업체관리', requests: '요청관리',
+  dashboard: '대시보드', allClients: '업체관리', siteMap: '거래처 지도', requests: '요청관리',
   notices: '공지관리', leads: '견적관리', billing: '정산관리', finance: '재무',
   staffPay: '담당자급여', workers: '직원관리', areaSummary: '구역별',
   revenue: '수익관리', analysis: 'AI분석', calendar: '캘린더',
@@ -52,7 +52,7 @@ Object.entries(NAV_GROUPS).forEach(([g, v]) => v.tabs.forEach(t => TAB_TO_GROUP[
 
 // 탭 아이콘 매핑 (사이드바용)
 const TAB_ICONS = {
-  dashboard: '📊', allClients: '🏢', requests: '📩',
+  dashboard: '📊', allClients: '🏢', siteMap: '🗺️', requests: '📩',
   notices: '📢', calendar: '📅', billing: '💳', finance: '💰',
   staffPay: '💰', revenue: '📈',
   prorate: '➗', leads: '🎯', quote: '📄',
@@ -277,6 +277,7 @@ function switchTab(tabName, el) {
   var renderers = {
     dashboard:    renderDashboard,
     allClients:   renderAllClients,
+    siteMap:      renderSiteMap,
     requests:     renderRequests,
     notices:      renderNotices,
     leads:        renderLeads,
