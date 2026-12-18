@@ -18,6 +18,51 @@ const QUOTE_WORK_ITEMS = [
   '창틀 먼지 제거',
 ];
 
+// 고쏠 회원(고시원 공용공간) 견적서용 작업내용
+const QUOTE_WORK_ITEMS_GOSOL = [
+  '복도·계단 바닥 쓸기 및 물걸레 청소',
+  '공용 주방 싱크대·조리대·바닥 청소',
+  '공용 화장실 변기·세면대·바닥 청소',
+  '샤워실 바닥·배수구 청소',
+  '세탁실 바닥 및 세탁기 주변 정리',
+  '종량제,재활용 쓰레기 분리수거',
+  '공용 쓰레기통 비우기',
+  '현관·신발장 주변 정리',
+  '거울·유리문 닦기',
+  '벌레 제거',
+];
+
+// 고쏠 제휴계약서 제5조: 견적서에 완료 확인 방법·재작업 조건·취소 및 환불 기준을 기재
+const GOSOL_QUOTE_TERMS = {
+  qGosolCheck:  '방문할 때마다 현장 QR 체크로 청소 완료를 기록하며, 원장님께서 전용 링크로 확인하실 수 있습니다.',
+  qGosolRework: '청소 후 미흡한 부분을 알려주시면 다음 방문 전까지 무상으로 재작업합니다.',
+  qGosolRefund: '해지는 종료 희망일 30일 전까지 알려주시면 되며, 미리 받은 금액 중 작업하지 않은 분은 일할 계산하여 환불합니다.',
+};
+
+let _quoteGosol = false;      // 고쏠 회원 견적서 모드
+let _quoteGosolLeadKey = null; // 연동된 견적이 바뀔 때만 모드를 자동 설정
+
+function quoteWorkItemList() {
+  return _quoteGosol ? QUOTE_WORK_ITEMS_GOSOL : QUOTE_WORK_ITEMS;
+}
+
+/** 고쏠 모드 전환: 입력하던 기본 정보는 유지하고 작업내용 목록만 바꿔 다시 그림 */
+function setQuoteGosolMode(on) {
+  const d = getQuoteFormData();
+  const prevDefaultSpec = _quoteGosol ? '공용공간' : '사무실전체';
+  _quoteGosol = !!on;
+  renderQuote();
+  $('qClientName').value = d.clientName;
+  $('qAddress').value = d.address;
+  $('qDate').value = d.date;
+  $('qFrequency').value = d.frequency;
+  $('qSpec').value = (d.spec === prevDefaultSpec) ? (_quoteGosol ? '공용공간' : '사무실전체') : d.spec;
+  if (d.amount) $('qAmount').value = Number(d.amount).toLocaleString('ko-KR');
+  $('qValidDays').value = d.validDays;
+  $('qEtcNote').value = d.etcNote;
+  updateQuotePreview();
+}
+
 const SUPPLIER_INFO = {
   bizNum: '812-05-03268',
   companyName: '오피스클린프로',
@@ -38,6 +83,14 @@ function debouncedQuotePreview() {
 function renderQuote() {
   const mc = $('mainContent');
   const lead = pendingQuoteLead;
+
+  // 견적관리에서 고쏠 건으로 들어오면 고쏠 모드로 시작 (같은 건을 다시 그릴 땐 사용자의 선택 유지)
+  const leadKey = lead ? (lead.id || lead.clientName || 'x') : null;
+  if (leadKey !== _quoteGosolLeadKey) {
+    _quoteGosolLeadKey = leadKey;
+    if (lead) _quoteGosol = !!lead.isGosol;
+  }
+  const workList = quoteWorkItemList();
 
   const field = (id, label, attrs) => `
         <div class="qf-field">
@@ -80,6 +133,16 @@ function renderQuote() {
         ${field('qValidDays', '견적유효기간 (일)', 'type="number" min="1" max="365" inputmode="numeric" placeholder="예: 30" value="30" oninput="debouncedQuotePreview()"')}
         ${field('qEtcNote', '기타사항', 'placeholder="기타사항 입력" oninput="debouncedQuotePreview()"')}
       </div>
+      <label class="qf-check" style="margin-top:12px">
+        <input type="checkbox" id="qGosolMode"${_quoteGosol ? ' checked' : ''} onchange="setQuoteGosolMode(this.checked)">
+        <span>고쏠 회원 견적서 <small class="text-muted">(첫 달 10% 할인 · 고시원 공용공간 양식)</small></span>
+      </label>
+      ${_quoteGosol ? `
+      <div class="qf-grid" style="margin-top:12px;grid-template-columns:1fr">
+        ${field('qGosolCheck', '청소 완료 확인 방법', `value="${escapeHtml(GOSOL_QUOTE_TERMS.qGosolCheck)}" oninput="debouncedQuotePreview()"`)}
+        ${field('qGosolRework', '재작업 조건', `value="${escapeHtml(GOSOL_QUOTE_TERMS.qGosolRework)}" oninput="debouncedQuotePreview()"`)}
+        ${field('qGosolRefund', '취소 및 환불 기준', `value="${escapeHtml(GOSOL_QUOTE_TERMS.qGosolRefund)}" oninput="debouncedQuotePreview()"`)}
+      </div>` : ''}
     </div>
 
     <!-- 작업내용 체크 -->
@@ -92,7 +155,7 @@ function renderQuote() {
         </span>
       </h3>
       <div class="qf-work-grid" id="qWorkItems">
-        ${QUOTE_WORK_ITEMS.map((item, i) => `
+        ${workList.map((item, i) => `
           <label class="qf-check">
             <input type="checkbox" class="qWorkCheck" data-index="${i}" checked onchange="debouncedQuotePreview()">
             <span>${i + 1}. ${escapeHtml(item)}</span>
@@ -100,7 +163,7 @@ function renderQuote() {
         `).join('')}
         ${[1, 2, 3].map(n => `
         <div class="qf-etc">
-          <span>${QUOTE_WORK_ITEMS.length + n}. 기타:</span>
+          <span>${workList.length + n}. 기타:</span>
           <input id="qWorkEtc${n}" class="input" placeholder="직접 입력" oninput="debouncedQuotePreview()">
         </div>`).join('')}
       </div>
@@ -120,7 +183,7 @@ function renderQuote() {
     $('qClientName').value = lead.clientName || '';
     $('qAddress').value = lead.address || '';
     $('qFrequency').value = lead.frequency || '주1회';
-    $('qSpec').value = lead.spec || '사무실전체';
+    $('qSpec').value = (_quoteGosol && (!lead.spec || lead.spec === '사무실전체')) ? '공용공간' : (lead.spec || '사무실전체');
     if (lead.quoteDate) $('qDate').value = lead.quoteDate;
     if (lead.amount) $('qAmount').value = Number(lead.amount).toLocaleString('ko-KR');
     if (lead.validDays) $('qValidDays').value = lead.validDays;
@@ -131,7 +194,7 @@ function renderQuote() {
       document.querySelectorAll('.qWorkCheck').forEach(cb => cb.checked = false);
       const extras = [];
       lead.quoteWorkItems.forEach(savedItem => {
-        const idx = QUOTE_WORK_ITEMS.indexOf(savedItem);
+        const idx = workList.indexOf(savedItem);
         if (idx >= 0) {
           const cb = document.querySelector(`.qWorkCheck[data-index="${idx}"]`);
           if (cb) cb.checked = true;
@@ -159,7 +222,7 @@ function getQuoteFormData() {
 
   const checkedItems = [];
   document.querySelectorAll('.qWorkCheck:checked').forEach(cb => {
-    checkedItems.push(QUOTE_WORK_ITEMS[parseInt(cb.dataset.index)]);
+    checkedItems.push(quoteWorkItemList()[parseInt(cb.dataset.index)]);
   });
   for (let i = 1; i <= 3; i++) {
     const etcVal = ($('qWorkEtc' + i)?.value || '').trim();
@@ -178,7 +241,34 @@ function getQuoteFormData() {
     validDays: String(parseInt($('qValidDays')?.value) || 30),
     etcNote: $('qEtcNote')?.value || '',
     workItems: checkedItems,
+    gosol: _quoteGosol ? quoteGosolInfo(amount) : null,
   };
+}
+
+/** 고쏠 회원 견적 정보: 첫 달 할인가(공급가/세액/합계)와 제5조 기재 문구 */
+function quoteGosolInfo(amount) {
+  const g = gosolCalc(amount);
+  const firstTax = quoteTaxOf(g.firstMonth);
+  const term = id => (($(id)?.value) || GOSOL_QUOTE_TERMS[id] || '').trim();
+  return {
+    normal: g.normal, discount: g.discount,
+    first: g.firstMonth, firstTax, firstTotal: g.firstMonth + firstTax,
+    check: term('qGosolCheck'), rework: term('qGosolRework'), refund: term('qGosolRefund'),
+  };
+}
+
+/** 고쏠 견적서 하단 문구 (엑셀/미리보기 공통) */
+function quoteGosolLines(d) {
+  const g = d.gosol;
+  if (!g) return [];
+  return [
+    `고쏠 회원 혜택 : 첫 달 정기청소비 10% 할인 (정상가 ${fmt(g.normal)}원 → 할인가 ${fmt(g.first)}원, VAT 별도)`,
+    `첫 달 결제 금액 : ${fmt(g.firstTotal)}원 (공급가액 ${fmt(g.first)}원 + 세액 ${fmt(g.firstTax)}원) / 둘째 달부터 정상가 ${fmt(d.total)}원 (VAT 포함)`,
+    `청소 완료 확인 : ${g.check}`,
+    `재작업 조건 : ${g.rework}`,
+    `취소 및 환불 : ${g.refund}`,
+    '위 금액은 출장비와 세금을 포함한 총액이며, 추가 작업은 비용을 미리 안내하고 동의를 받은 후 진행합니다.',
+  ];
 }
 
 function numberToKorean(num) {
@@ -312,10 +402,19 @@ function updateQuotePreview() {
             <td style="border:1px solid #333;padding:6px;text-align:center">${escapeHtml(d.frequency)}</td>
             <td style="border:1px solid #333;padding:6px;text-align:right">${fmt(d.amount)}</td>
             <td style="border:1px solid #333;padding:6px;text-align:right">${fmt(d.tax)}</td>
-            <td style="border:1px solid #333;padding:6px;text-align:center"></td>
+            <td style="border:1px solid #333;padding:6px;text-align:center">${d.gosol ? '정상가 (월)' : ''}</td>
           </tr>
+          ${d.gosol ? `
+          <tr style="border:1px solid #333;color:#1d4ed8">
+            <td style="border:1px solid #333;padding:6px;text-align:center">첫 달 할인가</td>
+            <td style="border:1px solid #333;padding:6px;text-align:center">고쏠 회원 10%</td>
+            <td style="border:1px solid #333;padding:6px;text-align:center">첫 달 1회</td>
+            <td style="border:1px solid #333;padding:6px;text-align:right;font-weight:700">${fmt(d.gosol.first)}</td>
+            <td style="border:1px solid #333;padding:6px;text-align:right;font-weight:700">${fmt(d.gosol.firstTax)}</td>
+            <td style="border:1px solid #333;padding:6px;text-align:center">합계 ${fmt(d.gosol.firstTotal)}</td>
+          </tr>` : ''}
           <tr style="border:1px solid #333;background:#f8f8f8">
-            <td colspan="3" style="border:1px solid #333;padding:6px;text-align:center;font-weight:700">합 계</td>
+            <td colspan="3" style="border:1px solid #333;padding:6px;text-align:center;font-weight:700">${d.gosol ? '합 계 (정상가 기준)' : '합 계'}</td>
             <td style="border:1px solid #333;padding:6px;text-align:right;font-weight:700">${fmt(d.amount)}</td>
             <td style="border:1px solid #333;padding:6px;text-align:right;font-weight:700">${fmt(d.tax)}</td>
             <td style="border:1px solid #333;padding:6px"></td>
@@ -329,7 +428,7 @@ function updateQuotePreview() {
 
 <strong>청소 범위</strong>
 1. 작업일정
-- ${escapeHtml(d.frequency)} 사무실 내부청소
+- ${escapeHtml(d.frequency)} ${d.gosol ? '고시원 공용공간 청소' : '사무실 내부청소'}
 
 2. 작업내용
 ${workContent ? workContent.split('\n').map(l => escapeHtml(l)).join('\n') : '(선택된 작업내용 없음)'}
@@ -340,6 +439,13 @@ ${workContent ? workContent.split('\n').map(l => escapeHtml(l)).join('\n') : '(�
         <div><strong>견적 유효기간</strong> : 견적일로부터 ${escapeHtml(d.validDays)}일${quoteExpiryStr(d)}</div>
         ${d.etcNote ? `<div><strong>기타사항</strong> : ${escapeHtml(d.etcNote)}</div>` : ''}
       </div>
+      ${d.gosol ? `
+      <div style="border:1px solid #333;border-top:none;padding:10px 14px;font-size:11px;line-height:1.8;background:#f5f9ff">
+        ${quoteGosolLines(d).map(line => {
+          const i = line.indexOf(' : ');
+          return i > 0 ? `<div><strong>${escapeHtml(line.slice(0, i))}</strong> : ${escapeHtml(line.slice(i + 3))}</div>` : `<div>${escapeHtml(line)}</div>`;
+        }).join('')}
+      </div>` : ''}
     </div>
   `;
   fitQuotePreview();
@@ -602,11 +708,15 @@ async function exportQuoteExcel() {
   function buildWorkContentText(d) {
     let text = '상세사항\n\n\n';
     text += '청소 범위\n';
-    text += `1. 작업일정 \n- ${d.frequency} 사무실 내부청소\n \n`;
+    text += `1. 작업일정 \n- ${d.frequency} ${d.gosol ? '고시원 공용공간 청소' : '사무실 내부청소'}\n \n`;
     text += '2. 작업내용\n';
     d.workItems.forEach(item => {
       text += `- ${item}\n`;
     });
+    if (d.gosol) {
+      text += ' \n3. 고쏠 회원 안내\n';
+      quoteGosolLines(d).forEach(line => { text += `- ${line}\n`; });
+    }
     return text;
   }
 
@@ -645,6 +755,8 @@ async function exportQuoteExcel() {
         quote_valid_days: parseInt(d.validDays) || null,
         quote_note:       d.etcNote || null,
       };
+      // 견적서 메뉴에서 바로 만든 고쏠 견적은 고쏠 소개 건으로 등록 (연동된 건의 표시는 견적관리에서만 변경)
+      if (!isLinked && _quoteGosol) payload.source = 'gosol';
       // 견적 제출 전 단계일 때만 '견적제출'로 변경 (이전엔 성공/실패 건도 견적제출로 되돌려 통계가 틀어졌음)
       if (!curStatus || LEAD_PRE_PROPOSAL.includes(curStatus)) payload.status = 'proposal';
 
@@ -678,7 +790,9 @@ async function exportQuoteExcel() {
             amount: d.amount, quoteDate: d.date, frequency: d.frequency, spec: d.spec,
             workItems: [], quoteWorkItems: d.workItems,
             validDays: d.validDays, etcNote: d.etcNote,
+            isGosol: _quoteGosol,
           };
+          _quoteGosolLeadKey = data.id; // 방금 고른 모드 유지
           renderQuote();
         }
         toast('견적관리에 등록되었습니다 ✓');

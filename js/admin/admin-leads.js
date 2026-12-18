@@ -71,9 +71,34 @@ function leadMonthKey(dateStr) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** 유입경로 추정 (leads.source 컬럼이 없어 접수 형태로 추정) */
+// ─── 고쏠(큐브온코드) 제휴 ───
+// 계약 조건: 첫 달 정기청소비 10% 할인, 할인 후 첫 달 공급가액의 10% 소개 수수료 (신규 계약당 1회, VAT 별도)
+const GOSOL_DISCOUNT_RATE = 0.1;
+const GOSOL_FEE_RATE = 0.1;
+const GOSOL_NOTE_TAG = '[고쏠 회원 문의]';
+
+/** 고쏠 회원 소개 건인지 (전용 문의 페이지 접수 또는 관리자가 직접 체크) */
+function leadIsGosol(l) {
+  return !!l && (l.source === 'gosol' || (l.notes || '').startsWith(GOSOL_NOTE_TAG));
+}
+
+/** 정상 공급가액 → 할인액/첫 달 청소비/수수료 (모두 VAT 별도, 원 단위 반올림) */
+function gosolCalc(normalAmount) {
+  const normal = Math.max(0, Math.round(Number(normalAmount) || 0));
+  const discount = Math.round(normal * GOSOL_DISCOUNT_RATE);
+  const firstMonth = normal - discount;
+  const fee = Math.round(firstMonth * GOSOL_FEE_RATE);
+  return { normal, discount, firstMonth, fee, feeVat: Math.round(fee * 0.1), feeTotal: fee + Math.round(fee * 0.1) };
+}
+
+function gosolBadgeHTML() {
+  return '<span class="badge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;margin-right:4px">고쏠</span>';
+}
+
+/** 유입경로 (source 컬럼 우선, 없으면 접수 형태로 추정) */
 function leadSourceOf(l) {
   const notes = l.notes || '';
+  if (leadIsGosol(l)) return '고쏠 제휴';
   if (notes.startsWith('[QR 견적문의]')) return 'QR 견적문의';
   // 홈페이지(index.html) 양식은 contact_name 을 보내지 않음(null) + 평수/상주인원 메모
   if (l.contact_name == null && (/^(평수|상주인원):/.test(notes) || l.quote_spec)) return '홈페이지 문의';
@@ -96,7 +121,9 @@ function renderLeads(listOnly) {
   const leads = adminData.leads || [];
 
   let list = leads;
-  if (leadFilter !== 'all') {
+  if (leadFilter === 'gosol') {
+    list = list.filter(leadIsGosol);
+  } else if (leadFilter !== 'all') {
     list = list.filter(l => l.status === leadFilter);
   }
   if (leadSearch) {
@@ -130,7 +157,7 @@ function renderLeads(listOnly) {
                 ${[escapeHtml(l.contact_name || ''), escapeHtml(l.contact_phone || ''), formatDateShort(l.created_at)].filter(Boolean).join(' · ')}
               </div>
             </div>
-            <span class="badge ${st.badge}">${st.label}</span>
+            <span style="white-space:nowrap">${leadIsGosol(l) ? gosolBadgeHTML() : ''}<span class="badge ${st.badge}">${st.label}</span></span>
           </div>
           <div class="lead-card-info">
             ${amount ? `<span class="info-chip">💰 ${fmt(amount)}원 <small>(VAT별도)</small></span>` : ''}
@@ -197,6 +224,7 @@ function renderLeads(listOnly) {
         ${Object.entries(LEAD_STATUS_MAP).map(([k, v]) =>
           `<option value="${k}"${leadFilter === k ? ' selected' : ''}>${v.label} (${statusCounts[k] || 0})</option>`
         ).join('')}
+        <option value="gosol"${leadFilter === 'gosol' ? ' selected' : ''}>고쏠 제휴 (${leads.filter(leadIsGosol).length})</option>
       </select>
     </div>
 
@@ -307,6 +335,12 @@ function openLeadForm(leadId) {
       </div>
     </div>
     <div class="field">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="lGosol" style="width:auto"${leadIsGosol(l) ? ' checked' : ''}>
+        <span>고쏠 회원 소개 건 <small class="text-muted">(첫 달 10% 할인 · 소개 수수료 대상)</small></span>
+      </label>
+    </div>
+    <div class="field">
       <label>메모</label>
       <textarea id="lNotes" rows="3" placeholder="메모">${escapeHtml(l.notes || '')}</textarea>
     </div>
@@ -398,6 +432,14 @@ async function saveLead(leadId) {
       notes:         $('lNotes').value.trim(),
       work_items:    validWorkItems,
     };
+    // 고쏠 표시: 체크하면 source='gosol', 해제하면 표시 제거 (다른 유입경로 값은 건드리지 않음)
+    const prev = leadId ? (adminData.leads.find(x => x.id === leadId) || {}) : {};
+    if ($('lGosol').checked) {
+      payload.source = 'gosol';
+    } else if (leadIsGosol(prev)) {
+      payload.source = null;
+      if (payload.notes.startsWith(GOSOL_NOTE_TAG)) payload.notes = payload.notes.slice(GOSOL_NOTE_TAG.length).replace(/^\n/, '');
+    }
     // 작업내용 합계가 있을 때만 예상금액 갱신 (없으면 기존 값 유지 — 수정 시 금액이 지워지던 문제)
     if (wiTotal > 0) payload.estimated_amount = wiTotal;
     else if (!leadId) payload.estimated_amount = null;
@@ -460,7 +502,8 @@ function openLeadDetail(leadId) {
 
   const html = `
     <button class="modal-close" onclick="closeModal()">&times;</button>
-    <h3>${escapeHtml(l.company_name || '(업체명 없음)')}</h3>
+    <h3>${leadIsGosol(l) ? gosolBadgeHTML() : ''}${escapeHtml(l.company_name || '(업체명 없음)')}</h3>
+    ${leadIsGosol(l) ? gosolLeadPanelHTML(l) : ''}
 
     <div class="detail-section">
       <div class="admin-row-2">
@@ -564,6 +607,29 @@ function openLeadDetail(leadId) {
   $('detailModal').classList.add('show');
 }
 
+/** 견적 상세의 고쏠 혜택/수수료 요약 */
+function gosolLeadPanelHTML(l) {
+  const amount = leadSupplyAmount(l);
+  if (!amount) {
+    return `<div class="detail-section" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px">
+      <strong style="color:#1d4ed8">고쏠 회원 소개 건</strong>
+      <p class="text-muted" style="font-size:12px;margin-top:4px">견적 금액을 넣으면 첫 달 할인가와 소개 수수료가 계산됩니다.</p>
+    </div>`;
+  }
+  const g = gosolCalc(amount);
+  const row = (label, val, strong) => `<tr><td style="padding:3px 0;color:#475569">${label}</td><td style="padding:3px 0;text-align:right${strong ? ';font-weight:700;color:#1d4ed8' : ''}">${val}</td></tr>`;
+  return `<div class="detail-section" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px">
+    <strong style="color:#1d4ed8">고쏠 회원 소개 건</strong> <small class="text-muted">(VAT 별도)</small>
+    <table style="width:100%;font-size:13px;margin-top:6px;border-collapse:collapse">
+      ${row('정상가 (월)', fmt(g.normal) + '원')}
+      ${row('첫 달 할인 (10%)', '-' + fmt(g.discount) + '원')}
+      ${row('첫 달 청소비', fmt(g.firstMonth) + '원', true)}
+      ${row('소개 수수료 (첫 달의 10%)', fmt(g.fee) + '원', true)}
+    </table>
+    <p class="text-muted" style="font-size:11px;margin-top:6px">수수료는 첫 작업과 첫 달 입금이 끝난 달에 1회 정산 · 부가세 포함 지급액 ${fmt(g.feeTotal)}원</p>
+  </div>`;
+}
+
 async function updateLeadStatus(leadId, status) {
   if (!LEAD_STATUS_MAP[status]) return;
   try {
@@ -626,6 +692,7 @@ function goToQuoteFromLead(leadId) {
     quoteWorkItems: l.quote_work_items || null,
     validDays:      l.quote_valid_days || null,
     etcNote:        l.quote_note || '',
+    isGosol:        leadIsGosol(l),
   };
 
   closeModal();
