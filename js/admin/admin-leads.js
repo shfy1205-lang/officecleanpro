@@ -617,15 +617,15 @@ function gosolLeadPanelHTML(l) {
     </div>`;
   }
   const g = gosolCalc(amount);
-  const row = (label, val, strong) => `<tr><td style="padding:3px 0;color:#475569">${label}</td><td style="padding:3px 0;text-align:right${strong ? ';font-weight:700;color:#1d4ed8' : ''}">${val}</td></tr>`;
+  const row = (label, val, strong) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span style="color:#475569">${label}</span><span style="white-space:nowrap${strong ? ';font-weight:700;color:#1d4ed8' : ''}">${val}</span></div>`;
   return `<div class="detail-section" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px">
     <strong style="color:#1d4ed8">고쏠 회원 소개 건</strong> <small class="text-muted">(VAT 별도)</small>
-    <table style="width:100%;font-size:13px;margin-top:6px;border-collapse:collapse">
+    <div style="font-size:13px;margin-top:6px">
       ${row('정상가 (월)', fmt(g.normal) + '원')}
       ${row('첫 달 할인 (10%)', '-' + fmt(g.discount) + '원')}
       ${row('첫 달 청소비', fmt(g.firstMonth) + '원', true)}
       ${row('소개 수수료 (첫 달의 10%)', fmt(g.fee) + '원', true)}
-    </table>
+    </div>
     <p class="text-muted" style="font-size:11px;margin-top:6px">수수료는 첫 작업과 첫 달 입금이 끝난 달에 1회 정산 · 부가세 포함 지급액 ${fmt(g.feeTotal)}원</p>
   </div>`;
 }

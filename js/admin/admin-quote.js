@@ -40,10 +40,11 @@ const GOSOL_QUOTE_TERMS = {
 };
 
 let _quoteGosol = false;      // 고쏠 회원 견적서 모드
+let _quoteGosiwon = false;    // 고시원 양식 (고시원 견적 계산에서 넘어온 일반 고시원)
 let _quoteGosolLeadKey = null; // 연동된 견적이 바뀔 때만 모드를 자동 설정
 
 function quoteWorkItemList() {
-  return _quoteGosol ? QUOTE_WORK_ITEMS_GOSOL : QUOTE_WORK_ITEMS;
+  return (_quoteGosol || _quoteGosiwon) ? QUOTE_WORK_ITEMS_GOSOL : QUOTE_WORK_ITEMS;
 }
 
 /** 고쏠 모드 전환: 입력하던 기본 정보는 유지하고 작업내용 목록만 바꿔 다시 그림 */
@@ -56,7 +57,7 @@ function setQuoteGosolMode(on) {
   $('qAddress').value = d.address;
   $('qDate').value = d.date;
   $('qFrequency').value = d.frequency;
-  $('qSpec').value = (d.spec === prevDefaultSpec) ? (_quoteGosol ? '공용공간' : '사무실전체') : d.spec;
+  $('qSpec').value = (d.spec === prevDefaultSpec) ? ((_quoteGosol || _quoteGosiwon) ? '공용공간' : '사무실전체') : d.spec;
   if (d.amount) $('qAmount').value = Number(d.amount).toLocaleString('ko-KR');
   $('qValidDays').value = d.validDays;
   $('qEtcNote').value = d.etcNote;
@@ -89,6 +90,7 @@ function renderQuote() {
   if (leadKey !== _quoteGosolLeadKey) {
     _quoteGosolLeadKey = leadKey;
     if (lead) _quoteGosol = !!lead.isGosol;
+    _quoteGosiwon = !!(lead && lead.isGosiwon);
   }
   const workList = quoteWorkItemList();
 
@@ -242,6 +244,7 @@ function getQuoteFormData() {
     etcNote: $('qEtcNote')?.value || '',
     workItems: checkedItems,
     gosol: _quoteGosol ? quoteGosolInfo(amount) : null,
+    gosiwon: _quoteGosol || _quoteGosiwon,
   };
 }
 
@@ -428,7 +431,7 @@ function updateQuotePreview() {
 
 <strong>청소 범위</strong>
 1. 작업일정
-- ${escapeHtml(d.frequency)} ${d.gosol ? '고시원 공용공간 청소' : '사무실 내부청소'}
+- ${escapeHtml(d.frequency)} ${d.gosiwon ? '고시원 공용공간 청소' : '사무실 내부청소'}
 
 2. 작업내용
 ${workContent ? workContent.split('\n').map(l => escapeHtml(l)).join('\n') : '(선택된 작업내용 없음)'}
@@ -708,7 +711,7 @@ async function exportQuoteExcel() {
   function buildWorkContentText(d) {
     let text = '상세사항\n\n\n';
     text += '청소 범위\n';
-    text += `1. 작업일정 \n- ${d.frequency} ${d.gosol ? '고시원 공용공간 청소' : '사무실 내부청소'}\n \n`;
+    text += `1. 작업일정 \n- ${d.frequency} ${d.gosiwon ? '고시원 공용공간 청소' : '사무실 내부청소'}\n \n`;
     text += '2. 작업내용\n';
     d.workItems.forEach(item => {
       text += `- ${item}\n`;
