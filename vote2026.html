@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>2026 연말 감사 어워즈 투표</title>
+<style>
+:root{--bg:#faf6ec;--card:#fffdf7;--ink:#1c2742;--sub:#6b7186;--line:#e4dcc6;--navy:#14213d;--gold:#b8892b;--soft:#f3ecd8;--ok:#2f7d4f;--bad:#b3402e}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 110px;min-height:100vh}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.3px}
+.ru{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;background:var(--navy);color:#fff;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.35}
+.btn.ghost{background:transparent;color:var(--navy);border:1.5px solid var(--navy)}
+.btn.small{padding:10px;font-size:14px;width:auto;display:inline-block}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:10px 0 2px}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .25s}
+.no{font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.5px}
+.aw{font-size:23px;font-weight:800;margin:2px 0 0;letter-spacing:-.4px}
+.crit{margin:10px 0 0;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.nm{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:13px 4px;font-size:16px;font-weight:600;color:var(--ink);font-family:inherit;cursor:pointer;min-height:50px}
+.nm.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.foot{position:fixed;left:0;right:0;bottom:0;background:rgba(250,246,236,.96);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.foot .in{max-width:520px;margin:0 auto;display:flex;gap:8px}
+.foot .btn.ghost{flex:0 0 96px}
+.rev{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.rev:last-child{border-bottom:0}
+.rev b{white-space:nowrap}
+.msg{margin-top:12px;font-size:14px;color:var(--bad);min-height:20px}
+.big{font-size:44px;text-align:center;margin:10px 0 0}
+.center{text-align:center}
+input[type=password]{width:100%;padding:14px;font-size:17px;border:1.5px solid var(--line);border-radius:12px;font-family:inherit;margin:12px 0}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:15px}
+.row .n{flex:0 0 74px;font-weight:600}
+.row .t{flex:1;height:18px;background:var(--soft);border-radius:5px;overflow:hidden}
+.row .t i{display:block;height:100%;background:#c9cfdd}
+.row.win .t i{background:var(--gold)}
+.row.win .n{color:var(--gold)}
+.row .v{flex:0 0 30px;text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--navy)}
+.tag.closed{background:#f6dcd6;color:var(--bad)}
+.hide{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="foot hide" id="foot"><div class="in" id="footIn"></div></div>
+
+<script>
+const SB_URL = "https://dvlsazgrmlgyimfwzeaf.supabase.co";
+const SB_KEY = "sb_publishable_ychDrkfH9UlWp9LswO8deA_7lF1qCLv";
+const LS_TOKEN = "awards2026_token", LS_DONE = "awards2026_done", LS_DRAFT = "awards2026_draft";
+
+const PEOPLE = ["김중섭","신은지","하정완","금보라","정재훈","김보애","하승운","이지우","이정의","레라","김준희","이혜빈","세르게이","스베따","유훈","다샤","박인범","김성인","서도의","박건우","정인교","최병걸","박현준","좌동근"];
+
+const AWARDS = [
+ {id:"01",ko:"사계절 완주상",ru:"За все четыре сезона",c:"사계절 내내 각자의 자리에서 꾸준히 걸어준 분",cr:"Тому, кто весь год верно шёл своим путём"},
+ {id:"02",ko:"안 보이는 데서 일 다 하상",ru:"Главный герой за кадром",c:"티 내지 않고 묵묵히 자리 지키고 세심하게 챙겨준 분",cr:"Тому, кто тихо и незаметно заботился обо всех"},
+ {id:"03",ko:"아침형 인간 도전상",ru:"Покоритель раннего утра",c:"이른 아침부터 부지런히 나와 하루를 열어준 분",cr:"Тому, кто с раннего утра открывал наш день"},
+ {id:"04",ko:"이 집 커피 잘 사상",ru:"Мастер угощать кофе",c:"따뜻한 음료와 배려 한 마디로 주변 에너지를 채워준 분",cr:"Тому, кто согревал нас напитком и добрым словом"},
+ {id:"05",ko:"존재만으로 힐링상",ru:"Просто рядом — уже хорошо",c:"늘 밝게 함께해주거나 바쁜 일상 속에서도 자리를 지켜준 분",cr:"Тому, кто всегда был рядом, даже в самые занятые дни"},
+ {id:"06",ko:"먹을 때 제일 진심상",ru:"Ценитель вкусного обеда",c:"식사와 즐거운 대화로 피로를 녹여주는 분위기 메이커",cr:"Душе компании за столом"},
+ {id:"07",ko:"준비성 만렙상",ru:"Всегда готов к любой погоде",c:"꼼꼼하게 챙겨주거나, 가끔 귀여운 건망증에 공감할 분",cr:"Тому, кто всё предусмотрит… или мило что-нибудь забудет"},
+ {id:"08",ko:"가방 속 편의점상",ru:"Мини-маркет в сумке",c:"핫팩·목캔디 등 작은 소품으로 사계절 온기를 나눠준 분",cr:"Тому, у кого в сумке всегда найдётся что-то нужное"},
+ {id:"09",ko:"집에서도 힘내상",ru:"Уютный домашний перерыв",c:"바쁜 일정·사정으로 자주 못 만나도 늘 같은 편인 식구",cr:"Тому, кто с нами, даже когда видимся редко"},
+ {id:"10",ko:"올해 버텨낸 것만으로 대상",ru:"Гран-при «Прожил этот год»",c:"수식어 없이 올 한 해 곁에서 함께해 준 것만으로 감사한 분",cr:"Тому, кому мы благодарны просто за то, что был рядом"}
+];
+
+const app = document.getElementById("app"), foot = document.getElementById("foot"), footIn = document.getElementById("footIn");
+let picks = {}, step = 0, adminPass = null, mem = {};
+
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k] ?? null; } }
+function lsSet(k,v){ mem[k]=v; try{ localStorage.setItem(k,v); }catch(e){} }
+function uuid(){
+  if (self.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16); (self.crypto||{getRandomValues:a=>{for(let i=0;i<a.length;i++)a[i]=Math.random()*256|0}}).getRandomValues(b);
+  b[6]=b[6]&15|64; b[8]=b[8]&63|128;
+  const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+}
+async function rpc(fn, body){
+  const r = await fetch(SB_URL+"/rest/v1/rpc/"+fn, {method:"POST", headers:{apikey:SB_KEY, Authorization:"Bearer "+SB_KEY, "Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return r.json();
+}
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (attrs||{})){ if(k==="class") e.className=attrs[k]; else if(k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); }
+  for (const c of kids){ if(c==null) continue; e.append(c.nodeType ? c : document.createTextNode(c)); }
+  return e;
+}
+function show(nodes, footNodes){
+  app.replaceChildren(...nodes);
+  footIn.replaceChildren(...(footNodes||[]));
+  foot.classList.toggle("hide", !footNodes || !footNodes.length);
+  window.scrollTo(0,0);
+}
+function header(){
+  return el("div",null, el("h1",null,"2026 연말 감사 어워즈"), el("div",{class:"ru"},"Наши тёплые награды благодарности · анонимное голосование"));
+}
+
+/* ---------- 투표 ---------- */
+function intro(){
+  show([header(),
+    el("div",{class:"card"},
+      el("p",{style:"margin:0 0 8px;font-weight:700;font-size:17px"},"익명 투표입니다"),
+      el("p",{style:"margin:0"},"10개 상마다 어울리는 분을 한 명씩 골라 주세요. 누가 누구를 뽑았는지는 기록되지 않습니다."),
+      el("p",{class:"ru",style:"margin:8px 0 0"},"Выберите по одному человеку для каждой из 10 наград. Кто за кого голосовал — не сохраняется."),
+      el("p",{style:"margin:12px 0 0;font-size:14px;color:var(--sub)"},"한 사람당 한 번만 제출할 수 있어요. 약 2분 걸립니다.")
+    )],
+    [el("button",{class:"btn",onclick:()=>{step=firstEmpty();award();}}, Object.keys(picks).length ? "이어서 투표하기" : "투표 시작 · Начать")]);
+}
+function firstEmpty(){ const i = AWARDS.findIndex(a=>!(a.id in picks)); return i<0 ? AWARDS.length : i; }
+function award(){
+  if (step >= AWARDS.length) return review();
+  const a = AWARDS[step];
+  const grid = el("div",{class:"grid"});
+  PEOPLE.forEach((n,i)=>{
+    grid.append(el("button",{class:"nm"+(picks[a.id]===i?" on":""),type:"button",onclick:()=>{
+      picks[a.id]=i; lsSet(LS_DRAFT, JSON.stringify(picks));
+      [...grid.children].forEach((b,j)=>b.classList.toggle("on", j===i));
+      nextBtn.disabled=false;
+    }}, n));
+  });
+  const nextBtn = el("button",{class:"btn",onclick:()=>{step++; award();}}, step===AWARDS.length-1 ? "확인하기" : "다음 · Далее");
+  nextBtn.disabled = !(a.id in picks);
+  const bar = el("div",{class:"bar"}, el("i",{style:"width:"+((step+1)/AWARDS.length*100)+"%"}));
+  show([
+    el("div",{class:"ru"}, (step+1)+" / "+AWARDS.length), bar,
+    el("div",{class:"card"},
+      el("div",{class:"no"},"#"+a.id),
+      el("div",{class:"aw"},a.ko),
+      el("div",{class:"ru"},a.ru),
+      el("p",{class:"crit"},a.c),
+      el("div",{class:"ru"},a.cr),
+      grid)
+  ],[
+    el("button",{class:"btn ghost",onclick:()=>{ if(step===0) intro(); else {step--; award();} }},"이전"),
+    nextBtn
+  ]);
+}
+function review(){
+  const list = el("div",{class:"card"});
+  AWARDS.forEach((a,i)=>{
+    list.append(el("div",{class:"rev",onclick:()=>{step=i; award();}},
+      el("span",null,"#"+a.id+" "+a.ko), el("b",null,PEOPLE[picks[a.id]] ?? "—")));
+  });
+  const msg = el("div",{class:"msg"});
+  const btn = el("button",{class:"btn",onclick:submit},"제출하기 · Отправить");
+  async function submit(){
+    btn.disabled=true; msg.textContent=""; btn.textContent="보내는 중…";
+    let token = lsGet(LS_TOKEN); if(!token){ token=uuid(); lsSet(LS_TOKEN, token); }
+    try{
+      const r = await rpc("cast_ballot",{p_token:token, p_picks:picks});
+      if (r==="ok" || r==="duplicate"){ lsSet(LS_DONE,"1"); return done(r==="duplicate"); }
+      if (r==="closed") return closed();
+      msg.textContent = r==="full" ? "투표 인원이 가득 찼습니다. 진행자에게 알려 주세요." : "제출에 실패했습니다. 다시 시도해 주세요.";
+    }catch(e){ msg.textContent="연결에 실패했습니다. 인터넷을 확인하고 다시 눌러 주세요."; }
+    btn.disabled=false; btn.textContent="제출하기 · Отправить";
+  }
+  show([el("h1",null,"이대로 제출할까요?"), el("div",{class:"ru"},"Проверьте выбор. 항목을 누르면 바꿀 수 있어요."), list, msg],
+       [el("button",{class:"btn ghost",onclick:()=>{step=AWARDS.length-1; award();}},"이전"), btn]);
+}
+function done(dup){
+  show([header(), el("div",{class:"card center"},
+    el("div",{class:"big"},"✓"),
+    el("p",{style:"font-size:19px;font-weight:800;margin:6px 0 4px"}, dup ? "이미 투표하셨습니다" : "투표 완료!"),
+    el("p",{style:"margin:0"},"참여해 주셔서 감사합니다. 결과는 시상식에서 공개됩니다."),
+    el("p",{class:"ru",style:"margin:8px 0 0"},"Спасибо! Результаты объявят на церемонии."))]);
+}
+function closed(){
+  show([header(), el("div",{class:"card center"},
+    el("p",{style:"font-size:19px;font-weight:800;margin:6px 0 4px"},"투표가 마감되었습니다"),
+    el("p",{class:"ru",style:"margin:0"},"Голосование завершено."))]);
+}
+
+/* ---------- 결과 (관리자) ---------- */
+function login(err){
+  const inp = el("input",{type:"password",placeholder:"관리자 비밀번호",autocomplete:"off"});
+  const msg = el("div",{class:"msg"}, err||"");
+  const btn = el("button",{class:"btn",onclick:go},"결과 보기");
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
+  async function go(){
+    if(!inp.value) return; btn.disabled=true; msg.textContent="";
+    try{
+      const r = await rpc("vote_results",{p_pass:inp.value});
+      if(r.ok){ adminPass=inp.value; return results(r); }
+      msg.textContent="비밀번호가 맞지 않습니다.";
+    }catch(e){ msg.textContent="연결에 실패했습니다."; }
+    btn.disabled=false;
+  }
+  show([el("h1",null,"투표 결과"), el("div",{class:"card"}, el("div",null,"진행자 전용 화면입니다."), inp, btn, msg)]);
+}
+async function reload(){
+  try{ const r = await rpc("vote_results",{p_pass:adminPass}); if(r.ok) results(r); else login(); }
+  catch(e){ login("연결에 실패했습니다."); }
+}
+function results(r){
+  const y = window.scrollY;
+  const head = el("div",{class:"card"},
+    el("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:8px"},
+      el("div",null, el("b",{style:"font-size:20px"}, r.count+"명"), " 투표 완료 / "+PEOPLE.length+"명"),
+      el("span",{class:"tag"+(r.open?"":" closed")}, r.open?"진행 중":"마감됨")),
+    el("div",{style:"display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"},
+      el("button",{class:"btn small",onclick:reload},"새로고침"),
+      el("button",{class:"btn small ghost",onclick:async()=>{ try{ await rpc("vote_set_open",{p_pass:adminPass,p_open:!r.open}); }catch(e){} reload(); }}, r.open?"투표 마감하기":"투표 다시 열기")),
+    el("div",{style:"margin-top:10px;font-size:13px;color:var(--sub)"},"금색 = 수상권 (부문별 상위 2명, #10은 3명 · 동점 포함)"));
+  const nodes = [el("h1",null,"투표 결과"), head];
+  AWARDS.forEach(a=>{
+    const rows = r.tally.filter(t=>t.award===a.id).sort((x,y)=>y.votes-x.votes || x.person-y.person);
+    const slots = a.id==="10" ? 3 : 2;
+    const cut = rows.length>slots ? rows[slots-1].votes : 0;
+    const max = rows.length ? rows[0].votes : 1;
+    const card = el("div",{class:"card"}, el("div",{class:"no"},"#"+a.id), el("div",{style:"font-weight:800;font-size:17px;margin-bottom:8px"},a.ko));
+    if(!rows.length) card.append(el("div",{class:"ru"},"아직 표가 없습니다."));
+    rows.forEach(t=>{
+      card.append(el("div",{class:"row"+(t.votes>=cut?" win":"")},
+        el("span",{class:"n"},PEOPLE[t.person]??"?"),
+        el("span",{class:"t"}, el("i",{style:"width:"+(t.votes/max*100)+"%"})),
+        el("span",{class:"v"},String(t.votes))));
+    });
+    nodes.push(card);
+  });
+  show(nodes); window.scrollTo(0,y);
+}
+
+/* ---------- 시작 ---------- */
+async function start(){
+  if (location.hash==="#results") return login();
+  if (lsGet(LS_DONE)) return done(true);
+  try{ const d = JSON.parse(lsGet(LS_DRAFT)||"{}"); for(const a of AWARDS){ if(Number.isInteger(d[a.id]) && d[a.id]>=0 && d[a.id]<PEOPLE.length) picks[a.id]=d[a.id]; } }catch(e){}
+  intro();
+  try{ const s = await rpc("vote_status"); if(s && s.open===false && !lsGet(LS_DONE)) closed(); }catch(e){}
+}
+addEventListener("hashchange",()=>{ adminPass=null; start(); });
+start();
+</script>
+</body>
+</html>
