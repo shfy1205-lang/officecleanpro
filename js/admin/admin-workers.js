@@ -612,8 +612,8 @@ async function toggleWorkerBusiness(workerId) {
   var msg = worker.name + ' 직원을 '
     + (next ? '세금계산서 발행 사업자로 지정' : '일반 공제 대상으로 변경') + '하시겠습니까?\n\n'
     + (next
-        ? '→ 앞으로 급여에서 기본 공제(10%)와 원천징수(3.3%)를 떼지 않고 전액 지급합니다.'
-        : '→ 앞으로 급여에서 기본 공제(10%)와 원천징수(3.3%)를 다시 공제합니다.');
+        ? '→ 앞으로 급여에서 기본 공제(' + baseDeductLabel() + ')와 원천징수(' + taxWithholdLabel(currentMonth()) + ')를 떼지 않고 전액 지급합니다.'
+        : '→ 앞으로 급여에서 기본 공제(' + baseDeductLabel() + ')와 원천징수(' + taxWithholdLabel(currentMonth()) + ')를 다시 공제합니다.');
   if (!confirm(msg)) return;
 
   var res = await sb.from('workers').update({ is_business: next }).eq('id', workerId).select();

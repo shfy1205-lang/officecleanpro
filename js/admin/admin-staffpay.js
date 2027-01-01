@@ -584,7 +584,7 @@ function openStaffPayDetail(workerId) {
       <strong>계산 방식:</strong> 계약금액 - 오피스수수료 - 에코수수료 = 작업자풀 → 작업자풀 × 배분율(%) = 급여<br>
       배분율 미설정 시 수동 입력 금액(pay_amount)을 사용합니다.<br>
       <strong>공제 방식:</strong> ${worker.isBusiness
-        ? `세금계산서 발행 사업자로 등록된 직원입니다. 기본 공제(${baseDeductLabel()})와 원천징수(${Math.round(TAX_WITHHOLD_RATE * 10000) / 100}%)를 적용하지 않고 총급여 전액을 지급하며,<br>
+        ? `세금계산서 발행 사업자로 등록된 직원입니다. 기본 공제(${baseDeductLabel()})와 원천징수(${taxWithholdLabel(month)})를 적용하지 않고 총급여 전액을 지급하며,<br>
       수취한 세금계산서는 부가세 신고 시 매입세액으로 처리합니다.`
         : withholding > 0
         ? `(2단계) ① 총급여 × ${baseDeductLabel()} = 기본 공제 → ② (총급여 − 기본 공제) × ${taxWithholdLabel(month)} = 원천징수<br>

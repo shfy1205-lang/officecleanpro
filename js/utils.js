@@ -100,7 +100,7 @@ function closeModal() {
  *
  * ★ 공제는 2단계로 적용된다.
  *   1차: 총급여 × 10%                        (기본 공제)
- *   2차: (총급여 - 1차공제) × 3.3%           (사업소득 원천징수)
+ *   2차: (총급여 - 1차공제) × 3.3%           (원천징수 · 2027-01 급여월부터 2.2%)
  *   실지급액 = 총급여 - (1차 + 2차)
  *
  * ★ 2차 원천징수는 급여월 기준으로 적용된다.
@@ -109,13 +109,20 @@ function closeModal() {
  */
 // ★ 공제 요율 단일 소스 — 요율 변경은 이 블록만 수정
 var BASE_DEDUCT_RATE = 0.10;                 // 1차: 기본 공제 10%
-var TAX_WITHHOLD_RATE = 0.033;               // 2차: 사업소득 원천징수 3.3%
+var TAX_WITHHOLD_RATE = 0.033;               // 2차: 원천징수 3.3% (2026-07 ~ 2026-12 급여월)
 var TAX_WITHHOLD_START_MONTH = '2026-07';    // 2차 공제 시작 급여월
 
 /** 해당 급여월(YYYY-MM)에 적용할 2차 원천징수 요율 (시작월 이전은 0) */
+// ★ 급여월별 2차 요율 변경 이력 — 해당 급여월부터 새 요율 적용 (이전 급여월 명세서는 그대로)
+var TAX_WITHHOLD_CHANGES = [
+  { from: '2027-01', rate: 0.022 },          // 2027년 1월 급여부터 2.2%
+];
 function taxWithholdRate(month) {
-  if (!month) return TAX_WITHHOLD_RATE;
-  return String(month) < TAX_WITHHOLD_START_MONTH ? 0 : TAX_WITHHOLD_RATE;
+  if (!month) month = (typeof currentMonth === 'function') ? currentMonth() : '';
+  if (month && String(month) < TAX_WITHHOLD_START_MONTH) return 0;
+  var rate = TAX_WITHHOLD_RATE;
+  TAX_WITHHOLD_CHANGES.forEach(function(c) { if (String(month) >= c.from) rate = c.rate; });
+  return rate;
 }
 
 /** 1차 기본 공제 표기용 요율 문자열 (예: '10%') */
