@@ -8,12 +8,20 @@
  * 업체 입금 주기가 '청구월 말 ~ 익월 10일'이므로,
  * 그 전까지는 연체가 아니라 정상 진행 상태다.
  */
-function billingDueDate(month) {
+function billingDueDate(month, companyId) {
   const [y, m] = String(month || '').split('-').map(Number);
   if (!y || !m) return '9999-12-31';
+  const pad = n => String(n).padStart(2, '0');
+  const lastDay = (yy, mm) => `${yy}-${pad(mm)}-${pad(new Date(yy, mm, 0).getDate())}`;
+  // 거래처별 결제 조건 (없으면 기존 규칙: 다음 달 10일)
+  const c = companyId ? (adminData.companies || []).find(x => x.id === companyId) : null;
+  const terms = c && c.pay_terms;
+  if (terms === 'prepaid') return `${y}-${pad(m)}-01`;
+  if (terms === 'month_end') return lastDay(y, m);
+  if (terms === 'net90') { const d = new Date(y, m - 1 + 3, 1); return lastDay(d.getFullYear(), d.getMonth() + 1); }
   const ny = m === 12 ? y + 1 : y;
   const nm = m === 12 ? 1 : m + 1;
-  return `${ny}-${String(nm).padStart(2, '0')}-10`;
+  return `${ny}-${pad(nm)}-10`;
 }
 
 /** 미납 잔액 */
@@ -25,14 +33,14 @@ function billingUnpaidAmount(b) {
 function isOverdueBilling(b) {
   return b.status !== 'paid'
     && billingUnpaidAmount(b) > 0
-    && billingDueDate(b.month) < today();
+    && billingDueDate(b.month, b.company_id) < today();
 }
 
 /** 아직 입금 기한 전인 미납 건 = 정상 진행 (당월 이하만) */
 function isAwaitingBilling(b) {
   return b.status !== 'paid'
     && billingUnpaidAmount(b) > 0
-    && billingDueDate(b.month) >= today()
+    && billingDueDate(b.month, b.company_id) >= today()
     && String(b.month || '') <= currentMonth();
 }
 
@@ -59,7 +67,7 @@ function isReceivableExcluded(companyId) {
 
 /** 연체 일수 = 오늘 - 입금 기한(청구월 다음 달 10일) */
 function billingOverdueDays(b) {
-  const due = new Date(billingDueDate(b.month) + 'T00:00:00');
+  const due = new Date(billingDueDate(b.month, b.company_id) + 'T00:00:00');
   const now = new Date(today() + 'T00:00:00');
   return Math.max(0, Math.round((now - due) / 86400000));
 }

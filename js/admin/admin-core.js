@@ -30,7 +30,7 @@ const NAV_GROUPS = {
   hr:      { label: '인사', icon: '👥', tabs: ['workers', 'chat'] },
   finance: { label: '재무', icon: '💰', tabs: ['finance'] },
   sales:   { label: '영업', icon: '📊', tabs: ['leads', 'quote', 'flyer', 'gosiwon', 'gosol', 'eco'] },
-  mgmt:    { label: '관리', icon: '⚙️', tabs: ['analysis', 'areaSummary', 'scheduleLog', 'changeLog'] },
+  mgmt:    { label: '관리', icon: '⚙️', tabs: ['analysis', 'areaSummary', 'dataCheck', 'scheduleLog', 'changeLog'] },
 };
 
 const TAB_LABELS = {
@@ -40,7 +40,7 @@ const TAB_LABELS = {
   revenue: '수익관리', analysis: 'AI분석', calendar: '캘린더',
   scheduleLog: '생성로그', changeLog: '변경이력', contacts: '연락처',
   quote: '견적서', prorate: '일할계산', eco: '에코관리', gosol: '고쏠 제휴', gosiwon: '고시원 견적', flyer: '전단 동선',
-  taxInvoice: '세금계산서',
+  taxInvoice: '세금계산서', deposit: '입금 매칭', dataCheck: '데이터 점검',
     supplies: '물품요청',
   chat: '채팅',
 };
@@ -48,7 +48,7 @@ const TAB_LABELS = {
 // 탭 → 그룹 역매핑 (자동 생성)
 const TAB_TO_GROUP = {};
 Object.entries(NAV_GROUPS).forEach(([g, v]) => v.tabs.forEach(t => TAB_TO_GROUP[t] = g));
-['billing','staffPay','revenue','prorate','taxInvoice'].forEach(function(t){ TAB_TO_GROUP[t] = 'finance'; });
+['billing','staffPay','revenue','prorate','taxInvoice','deposit'].forEach(function(t){ TAB_TO_GROUP[t] = 'finance'; });
 
 // 탭 아이콘 매핑 (사이드바용)
 const TAB_ICONS = {
@@ -60,6 +60,7 @@ const TAB_ICONS = {
   workers: '👥', contacts: '📞', scheduleLog: '📝', changeLog: '🔄',
   chat: '💬',
   supplies: '📦',
+  deposit: '🏦', dataCheck: '🩺',
 };
 
 // ─── 초기화 ───
@@ -299,6 +300,8 @@ function switchTab(tabName, el) {
     prorate:      function(){ showFinanceSub('prorate'); },
     eco:          renderEco,
     taxInvoice:   function(){ showFinanceSub('taxInvoice'); },
+    deposit:      function(){ showFinanceSub('deposit'); },
+    dataCheck:    renderDataCheck,
     workers:      renderWorkers,
     chat:         renderChat,
     supplies:     renderSupplies,
@@ -509,7 +512,7 @@ function getUniqueAreas() {
 // ════════════════════════════════════════════════════
 function showFinanceSub(sub) {
   window._financeSub = sub;
-  var labels = { billing: '정산', staffPay: '담당자급여', revenue: '수익', prorate: '일할계산', taxInvoice: '세금계산서' };
+  var labels = { billing: '정산', staffPay: '담당자급여', revenue: '수익', prorate: '일할계산', taxInvoice: '세금계산서', deposit: '입금 매칭' };
 
   // 재무 서브탭 간 기준월 공유 — 마지막으로 본 월을 그대로 이어간다
   var fm = window._financeMonth || billingMonth || selectedMonth || currentMonth();
@@ -526,7 +529,7 @@ function showFinanceSub(sub) {
     }).join('') + '</div>';
     st.style.display = 'block';
   }
-  var realMap = { billing: window.renderBilling, staffPay: window.renderStaffPay, revenue: window.renderRevenue, prorate: window.renderProrate, taxInvoice: window.renderTaxInvoice };
+  var realMap = { billing: window.renderBilling, staffPay: window.renderStaffPay, revenue: window.renderRevenue, prorate: window.renderProrate, taxInvoice: window.renderTaxInvoice, deposit: window.renderDeposit };
   var fn = realMap[sub] || window.renderBilling;
   if (typeof fn === 'function') fn();
 
