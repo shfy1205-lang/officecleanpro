@@ -168,6 +168,7 @@
     <h1>깨끗한 사무 공간,<br>프로페셔널한 관리</h1>
     <p>정기 사무실 청소부터 입주 청소까지.<br>체계적인 관리 시스템으로 항상 쾌적한 업무 환경을 만들어 드립니다.</p>
     <a href="#inquiry" class="hero-cta">견적 문의하기</a>
+    <div style="margin-top:28px;font-size:14px;color:var(--text2)">현재 <strong style="color:var(--primary);font-size:17px">70곳</strong>의 사무실을 정기 관리하고 있습니다</div>
   </div>
 
   <section id="services">
@@ -254,12 +255,25 @@
               <input type="text" id="qArea" placeholder="예: 30평" required>
             </div>
             <div class="field">
+              <label for="qFreq">청소 주기</label>
+              <select id="qFreq" style="width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:8px;font-size:15px;font-family:inherit;background:#fff">
+                <option value="">선택</option>
+                <option value="주 1회">주 1회</option>
+                <option value="주 2회">주 2회</option>
+                <option value="주 3회">주 3회</option>
+                <option value="주 5회 (매일)">주 5회 (매일)</option>
+                <option value="격주 1회">격주 1회</option>
+                <option value="월 1회">월 1회</option>
+              </select>
+            </div>
+            <div id="qEstBox" style="display:none;background:#f0f6ff;border:1px solid #cfe0fb;color:#1557b0;border-radius:10px;padding:12px 14px;font-size:14px;font-weight:600;margin:4px 0 14px"></div>
+            <div class="field">
               <label for="qStaff">상주 인원</label>
               <input type="text" id="qStaff" placeholder="예: 15명">
             </div>
             <div class="field">
-              <label for="qPhone">연락처</label>
-              <input type="tel" id="qPhone" placeholder="예: 010-1234-5678">
+              <label for="qPhone">연락처 *</label>
+              <input type="tel" id="qPhone" placeholder="예: 010-1234-5678" required>
             </div>
             <div class="field">
               <label for="qMemo">추가 요청사항</label>
@@ -318,6 +332,32 @@
     var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdjYmd6ZnJmZmVrZ2Nha3RzcHlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0NDU2MjMsImV4cCI6MjA4OTAyMTYyM30.sdWUgFWhUXcumkfAYBF6sShkd9xICe77U-D2mEedCWM';
     var supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
+
+    // 예상 견적: 30평 · 주 1회 = 월 20만원(부가세 별도) 기준. 평수·횟수에 비례, 30평 이하는 30평 기준.
+    var OCP_FREQ = { '주 1회': 1, '주 2회': 2, '주 3회': 3, '주 5회 (매일)': 5, '격주 1회': 0.5, '월 1회': 0.25 };
+    function ocpEstimate(areaText, freq) {
+      var area = parseFloat(String(areaText || '').replace(/[^0-9.]/g, ''));
+      var mult = OCP_FREQ[freq];
+      if (!area || area <= 0 || !mult) return null;
+      var won = 200000 * (Math.max(area, 30) / 30) * mult;
+      return Math.round(won / 10000);
+    }
+    function ocpShowEstimate(areaId, freqId, boxId) {
+      var box = document.getElementById(boxId);
+      if (!box) return null;
+      var man = ocpEstimate(document.getElementById(areaId).value, document.getElementById(freqId).value);
+      if (!man) { box.style.display = 'none'; return null; }
+      box.style.display = 'block';
+      box.innerHTML = '예상 견적 <strong>월 약 ' + man + '만원</strong> <span style="font-weight:400">(부가세 별도)</span>'
+        + '<div style="font-size:12px;font-weight:400;margin-top:4px;opacity:.8">현장 상태와 작업 범위에 따라 달라지며, 방문 견적 후 확정됩니다.</div>';
+      return man;
+    }
+    (function() {
+      var r = function() { ocpShowEstimate('qArea', 'qFreq', 'qEstBox'); };
+      document.getElementById('qArea').addEventListener('input', r);
+      document.getElementById('qFreq').addEventListener('change', r);
+    })();
+
     async function submitQuote(e) {
       e.preventDefault();
       var btn = document.getElementById('submitBtn');
@@ -336,7 +376,11 @@
 
       var notes = '';
       if (area) notes += '평수: ' + area;
+      var freq = document.getElementById('qFreq').value;
+      if (freq) notes += (notes ? ' / ' : '') + '청소주기: ' + freq;
       if (staff) notes += (notes ? ' / ' : '') + '상주인원: ' + staff;
+      var estMan = ocpEstimate(area, freq);
+      if (estMan) notes += (notes ? '\n' : '') + '홈페이지 예상 견적: 월 약 ' + estMan + '만원 (부가세 별도)';
       if (memo) notes += (notes ? '\n' : '') + memo;
 
       try {
@@ -352,6 +396,7 @@
         msg.textContent = '견적 문의가 접수되었습니다. 빠른 시일 내 연락드리겠습니다.';
         msg.className = 'inquiry-msg success';
         document.getElementById('quoteForm').reset();
+        document.getElementById('qEstBox').style.display = 'none';
       } catch(err) {
         msg.textContent = '전송에 실패했습니다. 전화나 이메일로 문의해 주세요.';
         msg.className = 'inquiry-msg error';

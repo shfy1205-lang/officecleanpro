@@ -116,6 +116,8 @@
       </div>
     </div>
 
+    <div id="estBox" style="display:none;background:#f0f6ff;border:1px solid #cfe0fb;color:#1557b0;border-radius:10px;padding:12px 14px;font-size:14px;font-weight:600;margin:4px 0 14px"></div>
+
     <div class="field">
       <label class="field-label">
         <span class="field-icon">🧹</span> 청소 유형
@@ -184,6 +186,30 @@
     setTimeout(function() { el.remove(); }, 3000);
   }
 
+
+  // 예상 견적: 30평 · 주 1회 = 월 20만원(부가세 별도) 기준. 평수·횟수에 비례, 30평 이하는 30평 기준.
+  var OCP_FREQ = { '주 1회': 1, '주 2회': 2, '주 3회': 3, '주 5회 (매일)': 5, '격주 1회': 0.5, '월 1회': 0.25 };
+  function ocpEstimate(areaText, freq) {
+    var area = parseFloat(String(areaText || '').replace(/[^0-9.]/g, ''));
+    var mult = OCP_FREQ[freq];
+    if (!area || area <= 0 || !mult) return null;
+    var won = 200000 * (Math.max(area, 30) / 30) * mult;
+    return Math.round(won / 10000);
+  }
+  function ocpShowEstimate(areaId, freqId, boxId) {
+    var box = document.getElementById(boxId);
+    if (!box) return null;
+    var man = ocpEstimate(document.getElementById(areaId).value, document.getElementById(freqId).value);
+    if (!man) { box.style.display = 'none'; return null; }
+    box.style.display = 'block';
+    box.innerHTML = '예상 견적 <strong>월 약 ' + man + '만원</strong> <span style="font-weight:400">(부가세 별도)</span>'
+      + '<div style="font-size:12px;font-weight:400;margin-top:4px;opacity:.8">현장 상태와 작업 범위에 따라 달라지며, 방문 견적 후 확정됩니다.</div>';
+    return man;
+  }
+  var _estRefresh = function() { ocpShowEstimate('fArea', 'fFrequency', 'estBox'); };
+  document.getElementById('fArea').addEventListener('input', _estRefresh);
+  document.getElementById('fFrequency').addEventListener('change', _estRefresh);
+
   window.toggleChip = function(el) {
     el.classList.toggle('active');
   };
@@ -213,6 +239,8 @@
     if (areaVal) noteParts.push('면적: ' + areaVal + '평');
     if (freqVal) noteParts.push('청소주기: ' + freqVal);
     if (types.length > 0) noteParts.push('청소유형: ' + types.join(', '));
+    var estMan = ocpEstimate(areaVal, freqVal);
+    if (estMan) noteParts.push('홈페이지 예상 견적: 월 약 ' + estMan + '만원 (부가세 별도)');
     if (memoVal) noteParts.push('요청사항: ' + memoVal);
 
     var payload = {

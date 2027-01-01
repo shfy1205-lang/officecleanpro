@@ -968,3 +968,35 @@ function renderLeadStats() {
     </p>
   `;
 }
+
+// ════════════════════════════════════════════════════
+// 새 견적 문의 실시간 알림 (홈페이지·QR에서 들어온 문의)
+// 관리 화면이 열려 있는 동안 토스트 + 브라우저 알림으로 알려준다.
+// ════════════════════════════════════════════════════
+(function initLeadNotify() {
+  if (typeof sb === 'undefined' || typeof currentWorker === 'undefined' || !currentWorker || typeof adminData === 'undefined') {
+    return setTimeout(initLeadNotify, 2000);
+  }
+  try {
+    sb.channel('leads-new')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'leads' }, function(payload) {
+        var lead = payload && payload.new;
+        if (!lead || !lead.id) return;
+        // 관리자가 직접 등록한 건은 화면에 이미 들어가 있으므로 잠시 뒤 확인해서 없는 것만 알림
+        setTimeout(function() {
+          if ((adminData.leads || []).some(function(l) { return l.id === lead.id; })) return;
+          adminData.leads = [lead].concat(adminData.leads || []);
+          var title = '새 견적 문의: ' + (lead.company_name || '이름 없음');
+          toast(title + (lead.contact_phone ? ' · ' + lead.contact_phone : ''), 'info');
+          try {
+            if ('Notification' in window && Notification.permission === 'granted') {
+              var n = new Notification(title, { body: (lead.location || '') + (lead.contact_phone ? '\n' + lead.contact_phone : ''), tag: 'lead-' + lead.id });
+              n.onclick = function() { window.focus(); switchTab('leads'); n.close(); };
+            }
+          } catch (e) { /* 알림 미지원 브라우저 */ }
+          if (typeof currentTab !== 'undefined' && currentTab === 'leads' && typeof renderLeads === 'function') renderLeads();
+        }, 2000);
+      })
+      .subscribe();
+  } catch (e) { console.error('initLeadNotify error:', e); }
+})();
