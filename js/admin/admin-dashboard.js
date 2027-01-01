@@ -106,7 +106,7 @@ async function loadTodayCleaning(dateStr) {
       workerIds: assigns.map(a => a.worker_id),
       status: completedTask ? 'completed' : 'incomplete',
       hasProblem: unresolvedReqs.length > 0,
-      completedAt: completedTask ? (completedTask.updated_at || completedTask.created_at) : null,
+      completedAt: completedTask ? (completedTask.completed_at || completedTask.updated_at || completedTask.created_at) : null,
       requestCount: unresolvedReqs.length,
       contractAmount,
     };
@@ -1007,6 +1007,7 @@ function renderDashboardHTML() {
 
     <!-- 일정 자동 생성: 대시보드 로드 시 현재/다음 월 일정 자동 생성됨 -->
   `;
+  _dashMissedBanner();
 }
 
 // ─── PC용 테이블 HTML ───
@@ -1237,3 +1238,30 @@ async function renderScheduleLog() {
     console.error('renderScheduleLog error:', e);
     toast('오류가 발생했습니다', 'error');
   }}
+
+
+// ─── 지난 7일 미완료 작업 알림 (대시보드 상단) ───
+var _dashMissed = { at: 0, rows: null };
+async function _dashMissedBanner() {
+  try {
+    if (!_dashMissed.rows || Date.now() - _dashMissed.at > 5 * 60 * 1000) {
+      var d = new Date(); d.setDate(d.getDate() - 7);
+      var from = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var res = await sb.from('tasks').select('company_id, worker_id, task_date')
+        .eq('status', 'scheduled').gte('task_date', from).lt('task_date', today()).order('task_date', { ascending: false });
+      if (res.error) return;
+      _dashMissed = { at: Date.now(), rows: res.data || [] };
+    }
+    var rows = _dashMissed.rows;
+    var mc = $('mainContent');
+    if (!rows.length || !mc || currentTab !== 'dashboard' || document.getElementById('dashMissedBanner')) return;
+    var el = document.createElement('div');
+    el.id = 'dashMissedBanner';
+    el.style.cssText = 'background:var(--yellow-soft,#fff7e0);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;cursor:pointer';
+    el.onclick = function() { switchTab('dataCheck'); };
+    el.innerHTML = '⚠️ 지난 7일 동안 완료 체크가 안 된 작업 <b>' + rows.length + '건</b> · '
+      + rows.slice(0, 3).map(function(t) { return t.task_date.slice(5).replace('-', '/') + ' ' + escapeHtml(getCompanyName(t.company_id)); }).join(', ')
+      + (rows.length > 3 ? ' 외' : '') + ' <span class="text-muted">— 눌러서 전체 보기</span>';
+    mc.insertBefore(el, mc.firstChild);
+  } catch (e) { console.error('_dashMissedBanner error:', e); }
+}

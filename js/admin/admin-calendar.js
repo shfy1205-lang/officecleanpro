@@ -275,8 +275,8 @@ function openCalendarDayDetail(dateStr) {
     else if (st === 'cancelled') statusBadge = '<span class="badge" style="background:var(--bg3);color:var(--text2)">취소</span>';
     else statusBadge = '<span class="badge badge-today">예정</span>';
 
-    const completedAt = t.status === 'completed' && t.updated_at
-      ? formatDateShort(t.updated_at) : '-';
+    const completedAt = t.status === 'completed' && (t.completed_at || t.updated_at)
+      ? (t.completed_at ? formatDate(t.completed_at) : formatDateShort(t.updated_at)) : '-';
 
     const openReqs = adminData.requests.filter(
       r => r.company_id === t.company_id && !r.is_resolved && !isExpired(r.expires_at)
