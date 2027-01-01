@@ -333,13 +333,13 @@
     var supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
 
 
-    // 예상 견적: 30평 · 주 1회 = 월 20만원(부가세 별도) 기준. 평수·횟수에 비례, 30평 이하는 30평 기준.
+    // 예상 견적: 30평 · 주 1회 = 월 20만원(부가세 별도), 10평 늘 때마다 5만원 추가. 횟수에 비례, 30평 이하는 20만원.
     var OCP_FREQ = { '주 1회': 1, '주 2회': 2, '주 3회': 3, '주 5회 (매일)': 5, '격주 1회': 0.5, '월 1회': 0.25 };
     function ocpEstimate(areaText, freq) {
       var area = parseFloat(String(areaText || '').replace(/[^0-9.]/g, ''));
       var mult = OCP_FREQ[freq];
       if (!area || area <= 0 || !mult) return null;
-      var won = 200000 * (Math.max(area, 30) / 30) * mult;
+      var won = (200000 + Math.max(0, area - 30) * 5000) * mult;
       return Math.round(won / 10000);
     }
     function ocpShowEstimate(areaId, freqId, boxId) {
